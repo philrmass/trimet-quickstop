@@ -18,6 +18,22 @@
   margin-bottom: var(--size-8);
 }
 
+.update {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.updateStatus {
+  margin-left: var(--size-8);
+  font-size: 0.6em;
+  color: var(--grey);
+}
+
+.warning {
+  color: var(--orange);
+}
+
 .selects {
   display: flex;
   flex-direction: column;

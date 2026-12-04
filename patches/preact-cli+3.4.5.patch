@@ -1,0 +1,21 @@
+diff --git a/node_modules/preact-cli/src/util.js b/node_modules/preact-cli/src/util.js
+index dc26b45..57f7586 100644
+--- a/node_modules/preact-cli/src/util.js
++++ b/node_modules/preact-cli/src/util.js
+@@ -66,7 +66,15 @@ exports.isNodeVersionGreater = function (minimum) {
+ 	);
+ };
+ 
+-exports.esmImport = require('esm')(module);
++// Node 22+ can require() ES modules natively; the old `esm` loader breaks there
++exports.esmImport = (file) => {
++	try {
++		return require(file);
++	} catch (err) {
++		if (err.code !== 'ERR_REQUIRE_ESM') throw err;
++		return require('esm')(module)(file);
++	}
++};
+ 
+ /**
+  * Taken from: https://github.com/preactjs/wmr/blob/3401a9bfa6491d25108ad68688c067a7e17d0de5/packages/wmr/src/lib/net-utils.js#L4-Ll4

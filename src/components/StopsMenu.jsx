@@ -1,17 +1,14 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import classnames from 'classnames';
 import Button from './Button';
+import UpdateIcon from './UpdateIcon';
 import {
+  formatUpdatedAt,
   getDirectionNames,
   getRouteNames,
   getStops,
 } from '../routes';
-import { getRouteStops } from '../server';
-import { saveJsonFile } from 'utilities/file';
-import routeStops from '../assets/routeStops.json';
 import styles from './StopsMenu.module.css';
-
-const showUpdateStops = false;
-const routeNames = getRouteNames(routeStops);
 
 function getRandomItem(items) {
   const index = Math.floor(items.length * Math.random());
@@ -24,8 +21,12 @@ export default function StopsMenu({
   isOpen,
   onClose,
   recentStops,
+  routeStops,
   setCurrentStop,
+  updateRouteStops,
 }) {
+  const routeNames = useMemo(() => getRouteNames(routeStops), [routeStops]);
+  const [updateStatus, setUpdateStatus] = useState(null);
   const [routeIndex, setRouteIndex] = useState(currentStop.routeIndex);
   const [directionNames, setDirectionNames] = useState([]);
   const [directionIndex, setDirectionIndex] = useState(currentStop.directionIndex);
@@ -38,11 +39,14 @@ export default function StopsMenu({
 
   useEffect(() => {
     updateOptions(routeStops, routeIndex, directionIndex);
-  }, [routeIndex, directionIndex]);
+  }, [routeStops, routeIndex, directionIndex]);
 
-  const handleUpdateStops = () => {
-    getRouteStops().then((stops) => saveJsonFile('routeStops.json', stops));
-    onClose();
+  const handleUpdateStops = async () => {
+    if (updateStatus?.busy) { return; }
+
+    setUpdateStatus({ busy: true, message: 'Updating…' });
+    const result = await updateRouteStops();
+    setUpdateStatus(result);
   };
 
   const handleSelectRoute = (index) => {
@@ -186,14 +190,22 @@ export default function StopsMenu({
   };
 
   const buildUpdateStops = () => {
-    if (!showUpdateStops) {
-      return <div />;
-    }
+    const date = formatUpdatedAt(routeStops);
+    const message = updateStatus?.message
+      ?? (date ? `Updated ${date}` : 'Update needed');
+    const isWarning = updateStatus
+      ? (!updateStatus.ok && !updateStatus.busy)
+      : !date;
 
     return (
-      <Button onClick={handleUpdateStops}>
-        Update Stops
-      </Button>
+      <div className={styles.update}>
+        <Button onClick={handleUpdateStops}>
+          <UpdateIcon />
+        </Button>
+        <span className={classnames(styles.updateStatus, { [styles.warning]: isWarning })}>
+          {message}
+        </span>
+      </div>
     );
   };
 

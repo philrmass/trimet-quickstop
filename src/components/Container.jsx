@@ -4,8 +4,10 @@ import Graph from './Graph';
 import NavBar from './NavBar';
 import Stop from './Stop';
 import StopsMenu from './StopsMenu';
-import { getArrivals } from '../server';
+import { getArrivals, getRouteStops } from '../server';
+import { isSameRoutes, pickNewest, trimRouteStops } from '../routes';
 import { useInterval, useLocalStorage, useVisibility } from 'utilities/hooks';
+import bundledRouteStops from '../assets/routeStops.json';
 import { version } from '../../package.json';
 import styles from './Container.module.css';
 
@@ -33,6 +35,19 @@ function arrivesSoon(arrivals) {
   return arrives <= fiveSeconds;
 }
 
+// In dev, the dev server writes src/assets/routeStops.json (see preact.config.js)
+async function saveRouteStopsFile(routeStops) {
+  const response = await fetch('/__update-stops', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(routeStops),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Save failed (${response.status})`);
+  }
+}
+
 function setTimeOfDayColors(isPm) {
   const accentName = `--accent-${isPm ? 'pm' : 'am'}`;
   const textName = `--accent-text-${isPm ? 'pm' : 'am'}`;
@@ -50,6 +65,8 @@ export default function Container({ cache }) {
   const [amStop, setAmStop] = useLocalStorage('quickstopAmStop', emptyStop);
   const [pmStop, setPmStop] = useLocalStorage('quickstopPmStop', emptyStop);
   const [recentStops, setRecentStops] = useLocalStorage('quickstopRecentStops', []);
+  const [storedRouteStops, setStoredRouteStops] = useLocalStorage('quickstopRouteStops', null);
+  const routeStops = pickNewest(bundledRouteStops, storedRouteStops);
   const [arrivals, setArrivals] = useState([]);
   const isVisible = useVisibility();
   const currentStop = isPm ? pmStop : amStop;
@@ -95,6 +112,32 @@ export default function Container({ cache }) {
     }
   };
 
+  const updateRouteStops = async () => {
+    const data = await getRouteStops();
+
+    if (!data) {
+      return { ok: false, message: 'Update failed' };
+    }
+
+    const trimmed = trimRouteStops(data);
+    const changed = !isSameRoutes(routeStops, trimmed);
+
+    setStoredRouteStops(trimmed);
+
+    // in dev, write the repo file whenever it differs from the new data
+    if (process.env.IS_DEV && !isSameRoutes(bundledRouteStops, trimmed)) {
+      try {
+        await saveRouteStopsFile(trimmed);
+      } catch (e) {
+        console.error(e);
+        return { ok: false, message: 'Updated but file save failed' };
+      }
+      return { ok: true, message: 'Updated and file saved' };
+    }
+
+    return { ok: true, message: changed ? 'Updated' : 'Already up to date' };
+  };
+
   const updateRecentStops = (lastStop, stop) => {
     const maxRecents = 3;
 
@@ -127,7 +170,9 @@ export default function Container({ cache }) {
         isOpen={isMenuOpen}
         onClose={() => setMenuOpen(false)}
         recentStops={recentStops}
-        setCurrentStop={setCurrentStop} 
+        routeStops={routeStops}
+        setCurrentStop={setCurrentStop}
+        updateRouteStops={updateRouteStops}
       />
       <div className={styles.version}>{`v${version}`}</div>
     </div>

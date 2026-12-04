@@ -9,12 +9,15 @@ export async function getRouteStops() {
   try {
     const response = await fetch(ROUTE_STOPS_URL);
     const data = await response.json();
-    await console.log('getRouteStops', data);
+
+    if (!data?.resultSet?.route?.length) {
+      throw new Error('No route data');
+    }
 
     return data;
   } catch (e) {
     console.error(`Fetch error (${e})`);
-    return {};
+    return null;
   }
 }
 
