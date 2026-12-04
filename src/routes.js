@@ -45,6 +45,36 @@ export function formatUpdatedAt(routeStops) {
   return new Date(time).toLocaleDateString('en-US', options);
 }
 
+// Find a saved stop's menu position by stop id, preferring its saved route and direction
+export function findStopIndices(routeStops, stop) {
+  const routes = routeStops?.resultSet?.route ?? [];
+  let best = { routeIndex: 0, directionIndex: 0, stopIndex: 0 };
+  let bestScore = -1;
+
+  if (stop?.stopId == null) {
+    return best;
+  }
+
+  routes.forEach((route, routeIndex) => {
+    (route.dir ?? []).forEach((dir, directionIndex) => {
+      const index = (dir.stop ?? []).findIndex((s) => s.locid === stop.stopId);
+
+      if (index >= 0) {
+        const score = (route.desc === stop.routeName ? 2 : 0)
+          + (dir.desc === stop.directionName ? 1 : 0);
+
+        if (score > bestScore) {
+          bestScore = score;
+          // the menu's stop list starts with a "Please Select a Stop" entry
+          best = { routeIndex, directionIndex, stopIndex: index + 1 };
+        }
+      }
+    });
+  });
+
+  return best;
+}
+
 export function getRouteNames(routeStops) {
   const routes = routeStops?.resultSet?.route ?? [];
 

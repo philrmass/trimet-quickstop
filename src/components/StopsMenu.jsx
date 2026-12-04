@@ -3,6 +3,7 @@ import classnames from 'classnames';
 import Button from './Button';
 import UpdateIcon from './UpdateIcon';
 import {
+  findStopIndices,
   formatUpdatedAt,
   getDirectionNames,
   getRouteNames,
@@ -28,15 +29,22 @@ export default function StopsMenu({
 }) {
   const routeNames = useMemo(() => getRouteNames(routeStops), [routeStops]);
   const [updateStatus, setUpdateStatus] = useState(null);
-  const [routeIndex, setRouteIndex] = useState(currentStop.routeIndex);
+  const [routeIndex, setRouteIndex] = useState(0);
   const [directionNames, setDirectionNames] = useState([]);
-  const [directionIndex, setDirectionIndex] = useState(currentStop.directionIndex);
+  const [directionIndex, setDirectionIndex] = useState(0);
   const [stops, setStops] = useState([]);
-  const [stopIndex, setStopIndex] = useState(currentStop.stopIndex ?? 0);
+  const [stopIndex, setStopIndex] = useState(0);
 
+  // Each time the menu opens, select the current stop, looked up by stop id
   useEffect(() => {
-    setStopIndex(currentStop.stopIndex ?? 0);
-  }, [currentStop.stopIndex]);
+    if (!isOpen) { return; }
+
+    const indices = findStopIndices(routeStops, currentStop);
+
+    setRouteIndex(indices.routeIndex);
+    setDirectionIndex(indices.directionIndex);
+    setStopIndex(indices.stopIndex);
+  }, [isOpen, currentStop, routeStops]);
 
   useEffect(() => {
     updateOptions(routeStops, routeIndex, directionIndex);
@@ -83,7 +91,6 @@ export default function StopsMenu({
       stop = getRandomStop();
     }
 
-    updateAllOptions(stop);
     updateCurrentStop(stop);
   };
 
@@ -106,19 +113,12 @@ export default function StopsMenu({
   };
 
   const handleSetRecent = (stop) => {
-    updateAllOptions(stop);
     updateCurrentStop(stop);
   };
 
   const updateCurrentStop = (stop) => {
     setCurrentStop(stop);
     onClose();
-  };
-
-  const updateAllOptions = (stop) => {
-    setRouteIndex(stop.routeIndex);
-    setDirectionIndex(stop.directionIndex);
-    updateOptions(routeStops, stop.routeIndex, stop.directionIndex);
   };
 
   const updateOptions = (routeStops, routeIndex, directionIndex) => {
