@@ -8,6 +8,7 @@ import {
   getRouteNames,
   getStops,
 } from '../routes';
+import { version } from '../../package.json';
 import styles from './StopsMenu.module.css';
 
 function getRandomItem(items) {
@@ -210,9 +211,12 @@ export default function StopsMenu({
   };
 
   const buildRandomStop = () => (
-    <Button onClick={handleSetRandom}>
-      Random Stop
-    </Button>
+    <div className={styles.bottomRow}>
+      <Button onClick={handleSetRandom}>
+        Random Stop
+      </Button>
+      <span className={styles.version}>{`Version ${version}`}</span>
+    </div>
   );
 
   if (!isOpen) { return null; }

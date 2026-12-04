@@ -8,7 +8,6 @@ import { getArrivals, getRouteStops } from '../server';
 import { isSameRoutes, pickNewest, trimRouteStops } from '../routes';
 import { useInterval, useLocalStorage, useVisibility } from 'utilities/hooks';
 import bundledRouteStops from '../assets/routeStops.json';
-import { version } from '../../package.json';
 import styles from './Container.module.css';
 
 const DATA_UPDATE_INTERVAL = 1000;
@@ -174,7 +173,6 @@ export default function Container({ cache }) {
         setCurrentStop={setCurrentStop}
         updateRouteStops={updateRouteStops}
       />
-      <div className={styles.version}>{`v${version}`}</div>
     </div>
   );
 }

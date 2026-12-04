@@ -34,6 +34,17 @@
   color: var(--orange);
 }
 
+.bottomRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.version {
+  font-size: 0.6em;
+  color: var(--grey);
+}
+
 .selects {
   display: flex;
   flex-direction: column;
