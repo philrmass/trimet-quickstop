@@ -21,6 +21,7 @@ _I first had the idea for a simplified no-click TriMet app while attending Epico
 ## Setup and Installation
 
 To build the project
+* Use Node 24 (older versions also work). A small fix to `preact-cli` in `patches/` is applied automatically by `patch-package` after `yarn` installs
 * Clone the project from https://github.com/philrmass/trimet-quickstop.git
 * Intall the dependencies
 ```console
@@ -43,6 +44,17 @@ yarn dev
 yarn lint
 ```
 Open up a browser window to **localhost:8080**
+
+## Updating Stops
+
+The route, direction, and stop lists come from `src/assets/routeStops.json`, a trimmed copy of TriMet's route config with an `updatedAt` date. Arrivals are always live from TriMet.
+
+To refresh the stops for everyone:
+* Start the dev server with `yarn dev`
+* Open the stops menu and tap the refresh icon at the top left. The status shows **Updated and file saved** when TriMet's data has changed, and the dev server writes the new `src/assets/routeStops.json`
+* Commit the file and deploy with `yarn deploy`
+
+On the deployed site, the same icon updates the stops on that device only, saved in the browser's local storage. The status shows the date of the stops data, or **Update needed** if it has no date.
 
 ## Design and Planning
 
